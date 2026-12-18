@@ -88,12 +88,12 @@ Available: `node.gitignore`, `react.gitignore`, `next.gitignore`, `expo.gitignor
 
 ### ESLint Presets
 
-| Preset  | Extends | Adds                                                                                                 |
-| ------- | ------- | ---------------------------------------------------------------------------------------------------- |
-| `base`  | —       | `@eslint/js` recommended, `typescript-eslint` recommended, `eslint-config-prettier`, Node.js globals |
-| `react` | `base`  | React and React Hooks recommended rules for `.tsx` / `.jsx`, React version auto-detection            |
-| `next`  | `react` | Next.js recommended and Core Web Vitals rules for `.ts` / `.tsx` / `.js` / `.jsx`                    |
-| `expo`  | `react` | Read-only `__DEV__` global, ignores for `.expo`, `android`, `dist`, `ios`, `web-build`               |
+| Preset  | Extends | Adds                                                                                                                                      |
+| ------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `base`  | —       | `@eslint/js` recommended, `typescript-eslint` recommended, `eslint-config-prettier`, Node.js globals                                      |
+| `react` | `base`  | React and React Hooks recommended rules for `.tsx` / `.jsx`, React version read from the project's installed `react` (works on ESLint 10) |
+| `next`  | `react` | Next.js recommended and Core Web Vitals rules for `.ts` / `.tsx` / `.js` / `.jsx`                                                         |
+| `expo`  | `react` | Read-only `__DEV__` global, ignores for `.expo`, `android`, `dist`, `ios`, `web-build`                                                    |
 
 ### ESLint Rule Overrides
 

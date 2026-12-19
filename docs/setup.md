@@ -152,6 +152,18 @@ cp path/to/tooling-configs/.editorconfig .editorconfig
 
 ---
 
+## 5. CI
+
+Add a `typecheck` script so CI checks types too:
+
+```bash
+pnpm pkg set scripts.typecheck="tsc --noEmit"
+```
+
+Then call the shared workflow from `.github/workflows/ci.yml`. See [CI in the README](../README.md#ci) for the file and its inputs.
+
+---
+
 ## Using as a Local Package
 
 If this repo lives alongside your app (e.g. in a monorepo), use workspace protocol:

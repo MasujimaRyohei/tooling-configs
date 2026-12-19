@@ -1,0 +1,87 @@
+name: Node CI
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: Directory that holds package.json and pnpm-lock.yaml, relative to the repository root.
+        type: string
+        default: .
+      node-version:
+        description: Node.js version spec passed to actions/setup-node.
+        type: string
+        default: '24'
+      pnpm-version:
+        description: pnpm version used only when package.json has no "packageManager" field.
+        type: string
+        default: '12'
+      build:
+        description: Also run the build script when it exists.
+        type: boolean
+        default: false
+      timeout-minutes:
+        type: number
+        default: 15
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      # pnpm/action-setup fails when both "version" and "packageManager" are set and differ,
+      # so the fallback version is passed only when the project does not pin one.
+      - name: Pick the pnpm version
+        id: pnpm
+        env:
+          FALLBACK_VERSION: ${{ inputs.pnpm-version }}
+        run: |
+          if jq -e '(.packageManager // "") | startswith("pnpm@")' package.json > /dev/null; then
+            echo "version=" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=$FALLBACK_VERSION" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: ${{ steps.pnpm.outputs.version }}
+          package_json_file: ${{ inputs.working-directory }}/package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: pnpm
+          cache-dependency-path: ${{ inputs.working-directory }}/pnpm-lock.yaml
+
+      - id: install
+        run: pnpm install --frozen-lockfile
+
+      # Each check runs even after an earlier one fails, so one run reports every failure.
+      - name: List the scripts the project defines
+        id: scripts
+        run: echo "names=$(jq -c '.scripts // {} | keys' package.json)" >> "$GITHUB_OUTPUT"
+
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' && contains(fromJSON(steps.scripts.outputs.names), 'format:check') }}
+        run: pnpm run format:check
+
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' && contains(fromJSON(steps.scripts.outputs.names), 'lint') }}
+        run: pnpm run lint
+
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' && contains(fromJSON(steps.scripts.outputs.names), 'typecheck') }}
+        run: pnpm run typecheck
+
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' && contains(fromJSON(steps.scripts.outputs.names), 'test') }}
+        run: pnpm run test
+
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' && inputs.build && contains(fromJSON(steps.scripts.outputs.names), 'build') }}
+        run: pnpm run build

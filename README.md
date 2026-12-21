@@ -11,11 +11,14 @@ Use this repository as a central place to manage formatting, linting, and ignore
 | `@tooling-configs/prettier-config` | Shared Prettier configuration                     |
 | `@tooling-configs/eslint-config`   | ESLint Flat Config for base, React, Next.js, Expo |
 | `templates/gitignore/`             | Project-type specific `.gitignore` templates      |
+| `.github/workflows/node-ci.yml`    | Reusable CI workflow for pnpm projects            |
 
 ## Directory Structure
 
 ```
 tooling-configs/
+├── .github/workflows/
+│   └── node-ci.yml        # Reusable CI workflow (format check, lint, typecheck, test)
 ├── packages/
 │   ├── prettier-config/    # Prettier shared config
 │   └── eslint-config/     # ESLint Flat Config (base, react, next, expo)
@@ -74,6 +77,55 @@ cp templates/gitignore/next.gitignore .gitignore
 ```
 
 Available: `node.gitignore`, `react.gitignore`, `next.gitignore`, `expo.gitignore`
+
+### CI
+
+Create `.github/workflows/ci.yml`:
+
+```yaml
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: MasujimaRyohei/tooling-configs/.github/workflows/node-ci.yml@main
+```
+
+The workflow installs with `pnpm install --frozen-lockfile`, then runs `format:check`, `lint`, `typecheck` and `test`, each only if `package.json` defines it. A failing check does not stop the later ones, so one run shows every failure. Submodules are checked out too.
+
+| Input               | Default | Description                                                         |
+| ------------------- | ------- | ------------------------------------------------------------------- |
+| `working-directory` | `.`     | Directory that holds `package.json` and `pnpm-lock.yaml`            |
+| `node-version`      | `24`    | Node.js version                                                     |
+| `pnpm-version`      | `12`    | pnpm version, used only when `package.json` has no `packageManager` |
+| `build`             | `false` | Also run the `build` script                                         |
+| `timeout-minutes`   | `15`    | Job timeout                                                         |
+
+For a repository with several apps, add one job per directory:
+
+```yaml
+jobs:
+  app:
+    uses: MasujimaRyohei/tooling-configs/.github/workflows/node-ci.yml@main
+    with:
+      working-directory: App
+  homepage:
+    uses: MasujimaRyohei/tooling-configs/.github/workflows/node-ci.yml@main
+    with:
+      working-directory: Homepage
+      build: true
+```
 
 ## Current Settings
 
@@ -163,7 +215,6 @@ All templates cover dependencies, build output, environment files, logs, OS file
 
 - Add more project-type presets (e.g. Vite, Remix)
 - Optional stricter rule sets
-- CI workflow examples
 - Publish to npm for easier consumption
 
 ## License
